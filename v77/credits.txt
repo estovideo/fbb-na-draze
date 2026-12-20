@@ -1,0 +1,10 @@
+Hudba: Ketsa – Bap Boom, CC BY 4.0, https://freemusicarchive.org/music/Ketsa/the-unveiling/bap-boom/ (včetně upravených výřezů u DJ Rubenze)
+HoliznaRAPS – H O L I Z N A, CC BY 4.0. https://creativecommons.org/licenses/by/4.0/
+Three.js, MIT (copyright notice in three.min.js).
+Hra je fanouškovská satira. Scény a dialogy jsou fiktivní.
+Portrétní náhledy jsou snímky 3D postav ze hry. Referenční fotografie nejsou publikované.
+
+Pitbull Gloria: madcowzack, "Pitbull Dog Barks (Gloria R.I.P.)", Freesound, CC0 1.0, edited 2.45 s excerpt: https://freesound.org/people/madcowzack/sounds/795812/
+Czech gameplay dub v77: newly synthesized locally with Piper / cs_CZ Jirka (generic voice, not impersonation). Model: https://huggingface.co/rhasspy/piper-voices/tree/main/cs/cs_CZ/jirka/medium
+
+Hlavák: původní herní beat a rap, syntetický český hlas Jirka (Piper); nejde o nahrávku zmíněných interpretů.
