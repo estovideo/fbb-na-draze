@@ -135,8 +135,12 @@ panel.addEventListener('touchend',e=>{if(!touch85||!isPhone())return;const o=tou
 </script><noscript>Ke spuštění hry povol JavaScript.</noscript><script>
 (()=>{const q=new URLSearchParams(location.search).get('rezim'),n=navigator;
 const phone=q==='mobil'||(q!=='pc'&&(/Android|iPhone|iPad|iPod/i.test(n.userAgent)||(n.platform==='MacIntel'&&n.maxTouchPoints>1)||matchMedia('(pointer:coarse) and (hover:none)').matches));
-if(phone)document.documentElement.classList.add('mobileStart83');
-const game=phone?'hra-v77-mobil.js?v=77.8m3-nelly':'hra-v77-dev.js?v=77.8-nelly';
+if(phone){
+ document.documentElement.classList.add('mobileStart83');
+ const unlock=()=>{try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const ctx=window.fbbTouchAudio89??(window.fbbTouchAudio89=new A());if(ctx.state!=='running')ctx.resume().catch(()=>{});}catch{}};
+ window.addEventListener('touchend',unlock,{capture:true,passive:true});window.addEventListener('click',unlock,{capture:true,passive:true});
+}
+const game=phone?'hra-v77-mobil.js?v=77.8m4-mix':'hra-v77-dev.js?v=77.8-nelly';
 const wide=()=>window.innerWidth>window.innerHeight;
 window.mobileGate84={wide,tryLandscape(){try{const p=screen.orientation?.lock?.('landscape');p?.catch?.(()=>{});}catch{}}};
 let boot=false;

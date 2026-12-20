@@ -560,8 +560,47 @@ function pump(){if(!music||!audio)return;while(nextBeat<audio.currentTime+.14){c
  if([0,3,7,8,13].includes(i)){const n={0:55,3:55,7:65.41,8:49,13:43.65}[i];tone(n,n,.245,t,.33,'triangle')}
  if([2,10].includes(i))for(const n of [220,261.63,329.63])tone(n,n,.31,t,.032,'triangle');
  nextBeat+=60/88/4;beatStep++}}
-async function setMusic(on){if(!on){beat56?.pause();rapRecord57?.pause();if(window.mcClip20)window.mcClip20.pause();music=false;clearInterval(timer);if(audio)amp.gain.setTargetAtTime(0,audio.currentTime,.12);tracks.textContent='Zapnout hip hop';return true;}
- try{if(rapRecord57){rapRecord57.volume=0;rapRecord57.play().catch(()=>{});}if(beat56){beat56.volume=.20;beat56.play().catch(()=>{});}if(!audio){audio=new (window.AudioContext||window.webkitAudioContext)();amp=audio.createGain();amp.gain.value=0;amp.connect(audio.destination);noise=audio.createBuffer(1,Math.floor(audio.sampleRate*.24),audio.sampleRate);let v=noise.getChannelData(0);for(let i=0;i<v.length;i++)v[i]=Math.random()*2-1;}await audio.resume();music=true;beatStep=0;nextBeat=audio.currentTime+.065;clearInterval(timer);timer=null;tracks.textContent='Vypnout hip hop';return true;}catch{tracks.textContent='Zvuk nedostupný';return false;}}
+// Mobile music has a separate Web Audio bus; spoken clips bypass it.
+const musicNodes89=new WeakMap(),musicLevels89=new WeakMap(),fallbackTracks89=new Set();
+let musicBus89=null,musicDucked89=null;
+function musicLevelRead89(el){return el?(musicLevels89.get(el)??0):0;}
+function updateQuiet89(el){const mute=musicDucked89===true||musicLevelRead89(el)<.013;if(el.muted!==mute)el.muted=mute;}
+function musicLevel89(el,value){
+ if(!el)return;
+ const v=T.MathUtils.clamp(Number(value)||0,0,1);musicLevels89.set(el,v);
+ const node=musicNodes89.get(el);if(node)node.gain.gain.value=v;
+ else if(fallbackTracks89.has(el))updateQuiet89(el);
+}
+function musicDuck89(speaking){
+ if(musicDucked89===speaking)return;
+ musicDucked89=speaking;for(const el of fallbackTracks89)updateQuiet89(el);
+ if(musicBus89&&audio){const g=musicBus89.gain,t=audio.currentTime;
+  g.cancelScheduledValues(t);g.setTargetAtTime(speaking?.027:.30,t,speaking?.026:.19);}
+}
+function connectMusic89(el){
+ if(!el)return false;
+ if(musicNodes89.has(el))return !!musicNodes89.get(el)||fallbackTracks89.has(el);
+ if(audio&&musicBus89&&typeof audio.createMediaElementSource==='function')try{
+  const source=audio.createMediaElementSource(el),gain=audio.createGain();
+  gain.gain.value=musicLevelRead89(el);source.connect(gain);gain.connect(musicBus89);
+  try{el.volume=1;el.muted=false;}catch{}
+  musicNodes89.set(el,{source,gain});return true;
+ }catch{}
+ const src=el.getAttribute('src')??'',name=src.split('/').pop();
+ if(!name?.endsWith('.mp3')){el.pause();musicNodes89.set(el,null);return false;}
+ fallbackTracks89.add(el);musicNodes89.set(el,null);el.src='mobil-tise-'+name;updateQuiet89(el);return true;
+}
+function musicPlay89(el){if(!connectMusic89(el))return;el.play().catch(()=>{});}
+async function setMusic(on){
+ if(!on){for(const a of [beat56,rapRecord57,mcClip20,streetRap80,rubLoop71,rubScratch71,opiaScratch78])a?.pause();music=false;clearInterval(timer);if(audio)amp?.gain.setTargetAtTime(0,audio.currentTime,.12);tracks.textContent='Zapnout hip hop';return true;}
+ const A=window.AudioContext||window.webkitAudioContext;
+ if(!audio&&A)try{audio=window.fbbTouchAudio89??new A();amp=audio.createGain();amp.gain.value=0;amp.connect(audio.destination);noise=audio.createBuffer(1,Math.floor(audio.sampleRate*.24),audio.sampleRate);let v=noise.getChannelData(0);for(let i=0;i<v.length;i++)v[i]=Math.random()*2-1;}catch{audio=null;}
+ if(audio&&!musicBus89)try{musicBus89=audio.createGain();musicBus89.gain.value=musicDucked89?.027:.30;musicBus89.connect(audio.destination);}catch{musicBus89=null;}
+ try{if(audio?.state!=='running')audio?.resume().catch(()=>{});}catch{}
+ for(const a of [beat56,rapRecord57,mcClip20,streetRap80,rubLoop71,rubScratch71,opiaScratch78])connectMusic89(a);
+ musicLevel89(rapRecord57,0);musicLevel89(beat56,.20);musicPlay89(rapRecord57);musicPlay89(beat56);
+ music=true;beatStep=0;nextBeat=audio?audio.currentTime+.065:0;clearInterval(timer);timer=null;tracks.textContent='Vypnout hip hop';return true;
+}
 tracks.onclick=()=>setMusic(!music);
 const lyrics=['Naše věc crew, brněnský reprezent!','Naše věc crew, brněnský reprezent!','Naše věc crew. Brno hardcore!'];
 let saidRap=-1;
@@ -1038,13 +1077,13 @@ nameplate20('Policie',()=>patrol16[0].r.position,1.94,'#89abd7',12);
 nameplate20('Skejťák',()=>skaters[0].r.position,1.83,'#b9a17c',7);
 let showTags20=true;
 document.getElementById('tags20').onclick=()=>{showTags20=!showTags20;document.getElementById('tags20').textContent=showTags20?'Jmenovky: zap.':'Jmenovky: vyp.'};
-const mcClip20=document.getElementById('mcClip20');window.mcClip20=mcClip20;mcClip20.loop=true;mcClip20.volume=0;
+const mcClip20=document.getElementById('mcClip20');window.mcClip20=mcClip20;mcClip20.loop=true;musicLevel89(mcClip20,0);
 function namesTick20(t){
  const w=t*.0022;sub20.hh.rotation.y=.18*Math.sin(w);sub20.b.rotation.z=.034*Math.sin(w*.83);sub20.arms[0].rotation.x=-.36+.14*Math.sin(w);
  for(const a of tagSet20){const p=a.target();a.sprite.position.set(p.x,p.y+a.height,p.z);a.sprite.visible=showTags20&&mode!=='overview'&&Math.hypot(camera.position.x-p.x,camera.position.z-p.z)<a.range;}
  const d=Math.hypot(camera.position.x-stageX,camera.position.z-stageZ);
  const target=music&&mode!=='overview'&&d<27?.66/(1+(d/7.6)**2):0;
- mcClip20.volume=Math.min(1,Math.max(0,mcClip20.volume+(target-mcClip20.volume)*.18));
+ const current89=musicLevelRead89(mcClip20);musicLevel89(mcClip20,current89+(target-current89)*.18);
 }
 
 
@@ -1443,7 +1482,7 @@ function reggae25(d){
  plActive25=music&&mode!=='overview'&&d<7.1;
  regBus25.gain.setTargetAtTime(plActive25?(voicePriority59()?.024:.20)/(1+(d/3.5)**2):0,audio.currentTime,.13);
  if(!plActive25){regNext25=0;return;}
- if(mcClip20.volume>.014)mcClip20.volume=.014;
+ if(musicLevelRead89(mcClip20)>.014)musicLevel89(mcClip20,.014);
  if(amp.gain.value>.060)amp.gain.setTargetAtTime(.053,audio.currentTime,.10);
  if(regNext25<audio.currentTime-.035){regNext25=audio.currentTime+.054;regStep25=0;}
  while(regNext25<audio.currentTime+.120){
@@ -1497,10 +1536,10 @@ for(const [i,a] of taf24.legs.entries()){
  for(let j=0;j<2;j++)plank(a,[.095,.015,.082],[0,-.116-j*.022,.006],j?0xe9e5d6:0x434a7d);
 }
 let scisInside26=false;
-function scisApproach26(){if(frame55&&(cypher50||chosenVoice55!==mc12.r||currentV48||window.speechSynthesis?.speaking||performance.now()<localUntil21)){mcClip20.volume=0;if(!mcClip20.paused)mcClip20.pause();scisInside26=false;return;}if(isChosen40(mc12))return;
+function scisApproach26(){if(frame55&&(cypher50||chosenVoice55!==mc12.r||currentV48||window.speechSynthesis?.speaking||performance.now()<localUntil21)){musicLevel89(mcClip20,0);if(!mcClip20.paused)mcClip20.pause();scisInside26=false;return;}if(isChosen40(mc12))return;
  const d=Math.hypot(camera.position.x-mc12.r.position.x,camera.position.z-mc12.r.position.z);
  if(d>7||mode==='overview'||!music)scisInside26=false;
- if(d<5.4&&music&&mode!=='overview'&&!scisInside26){scisInside26=true;mcClip20.currentTime=0;mcClip20.play().catch(()=>{});}
+ if(d<5.4&&music&&mode!=='overview'&&!scisInside26){scisInside26=true;mcClip20.currentTime=0;musicPlay89(mcClip20);}
 }
 
 // V27: auto camera capture, arcade-only beer simulation.
@@ -2617,7 +2656,7 @@ function ninoTick39(t,play=true){if(isChosen40(nino39))return;
  if(dist>4.5)ninoNear39=false;
  if(eligible55(nino39.r,t)&&dist<3.12&&!ninoNear39&&t-ninoLast39>19000&&t>=localUntil21&&game16&&!orbit&&menu16.hidden&&!act21&&!drink27&&!rScene28&&!brawl21)ninoSpeak39(t,play);
  const a=(t-ninoLast39)/1000,on=a>=0&&a<6.7,w=t*.0092;
- if(on)mcClip20.volume*=.47;
+ if(on)musicLevel89(mcClip20,musicLevelRead89(mcClip20)*.47);
  nino39.b.position.y=.79+.045*Math.abs(Math.sin(w));nino39.b.rotation.z=.078*Math.sin(w*.56);
  nino39.hh.rotation.y=.148*Math.sin(w*.48);nino39.hh.rotation.x=.101*Math.sin(w);
  nino39.arms[0].rotation.x=on?-1.26+.13*Math.cos(w):-.56+.12*Math.sin(w*.82);
@@ -2675,7 +2714,7 @@ function applyCast40(){if(frozen60&&orbit){unmask40();return;}
  }
  pick.actor.r.visible=false;
  for(const tag of tagSet20)if(tag.label===pick.name)tag.sprite.visible=false;
- if(pick.actor===mc12){rapText.hidden=true;mcClip20.volume=0;}
+ if(pick.actor===mc12){rapText.hidden=true;musicLevel89(mcClip20,0);}
  if(pick.actor===optik37){motor37.visible=false;motorSound37(99,false);}
  const sk=trio36.find(s=>s.a===pick.actor);if(sk){sk.board.visible=false;if(pick.actor===trio36[0].a)for(const p of cimiSmoke36)p.visible=false;}
 }
@@ -3216,7 +3255,7 @@ function fullSound45(t,play=true){
   set(sceneAudio45.wind,0);
   if(amp)amp.gain.setTargetAtTime(soundLevels45.music,t1,.19);
   if(crowdAmp16)crowdAmp16.gain.setTargetAtTime(0,t1,.075);
-  if(inWC||inBar)mcClip20.volume*=inBar?.48:.21;
+  if(inWC||inBar)musicLevel89(mcClip20,musicLevelRead89(mcClip20)*(inBar?.48:.21));
   if(here&&isClub&&!inWC&&t-lastGlass45>6300){lastGlass45=t;glass45(t1+.01,1900+360*Math.sin(t*.002),inBar?.054:.024);glass45(t1+.13,2310,.028);}
  }
  const moved=Math.hypot(camera.position.x-footPos45.x,camera.position.z-footPos45.z);footPos45.copy(camera.position);
@@ -3612,7 +3651,7 @@ function voiceTick48(now){
   while(voicesQ48.length&&!once55(voicesQ48[0]))voicesQ48.shift().done();if(voicesQ48.length)voiceLaunch48(voicesQ48.shift(),now).catch(()=>{});
  }
  if(currentV48||window.speechSynthesis?.speaking){
-  mcClip20.volume=0;
+  musicLevel89(mcClip20,0);
   if(currentV48?.line){
    talk21.querySelector('b').textContent=currentV48.name;
    talk21.querySelector('span').textContent=currentV48.line;
@@ -3861,7 +3900,7 @@ function cypherTick50(t,play=true){
  if(seq){
   if(!game16||orbit||d>13.0)cypher50=null;
   else {
-   mcClip20.volume=0;
+   musicLevel89(mcClip20,0);
    if(t>=seq.next&&(!play||(!currentV48&&!voicesQ48.length))){
     while(seq.i<seq.cast.length&&isChosen40(seq.cast[seq.i].actor))seq.i++;
     if(seq.i>=seq.cast.length){cypher50=null;}
@@ -3884,7 +3923,7 @@ function cypherTick50(t,play=true){
   p.mouth.scale.y=.008+.021*b*Math.max(0,Math.sin(t*.027+i));
  }
  if(solo50&&t<solo50.until){
-  mcClip20.volume=0;
+  musicLevel89(mcClip20,0);
   if(solo50.slot.actor===mc12&&!isChosen40(mc12))mc12.arms[0].rotation.x=-1.24+.12*Math.sin(w);
  }
 }
@@ -4458,11 +4497,11 @@ function tickMix57(){
  if(!music||!beat56||!rapRecord57)return;
  const d=Math.hypot(camera.position.x-25.75,camera.position.z+12.6);
  const gain=orbit?.08:(firstWC42()?.055:1)*(.78/(1+(d/8)**2));
- const foreground=!!(currentV48||cypher50||window.speechSynthesis?.speaking||performance.now()<localUntil21&&!talk21.hidden||!mcClip20.paused&&mcClip20.volume>.05);
+ const foreground=!!(currentV48||cypher50||window.speechSynthesis?.speaking||performance.now()<localUntil21&&!talk21.hidden||!mcClip20.paused&&musicLevelRead89(mcClip20)>.05);
  const toRap=!foreground&&!orbit&&d<19&&!rapRecord57.paused;
  trackBlend57+=(+(toRap)-trackBlend57)*(foreground?.48:.12);
- rapRecord57.volume=foreground?0:gain*Math.max(0,2*trackBlend57-1);
- beat56.volume=gain*(foreground?.32:1)*Math.max(0,1-trackBlend57*2);
+ musicLevel89(rapRecord57,foreground?0:gain*Math.max(0,2*trackBlend57-1));
+ musicLevel89(beat56,gain*(foreground?.32:1)*Math.max(0,1-trackBlend57*2));
  if(amp&&audio&&audio.state==='running')amp.gain.setTargetAtTime(0,audio.currentTime,.02);
 }
 const creditRap57=document.createElement('a');creditRap57.textContent='HoliznaRAPS: H O L I Z N A (vokální rap, CC BY 4.0)';creditRap57.href='https://freemusicarchive.org/music/holiznaraps/h-o-l-i-z-n-a/h-o-l-i-z-n-a/';creditRap57.target='_blank';creditRap57.rel='noopener noreferrer';creditRap57.style.display='block';creditRap57.style.color='#f1d997';credits56.append(creditRap57);
@@ -4541,15 +4580,15 @@ function targets59(d,voice,isWC=false,sky=false){
  return {music:voice?Math.min(speechSongCap59,loud*.14):loud,voice:.96};
 }
 function betterMix59(t){
- if(!music||!beat56||!rapRecord57)return;
+ musicDuck89(voicePriority59(t));if(!music||!beat56||!rapRecord57)return;
  const d=Math.hypot(camera.position.x-25.75,camera.position.z+12.6),foreground=voicePriority59(t),target=targets59(d,foreground,firstWC42(),orbit);
  followMix59+= (target.music-followMix59)*(foreground?.70:.075);if(rubGain71>.015)followMix59*=1-rubGain71*.23;
  const toRap=!foreground&&!orbit&&d<19&&!rapRecord57.paused;
  trackBlend57+=(+(toRap)-trackBlend57)*(foreground?.72:.16);
- rapRecord57.volume=foreground?0:followMix59*Math.max(0,2*trackBlend57-1);
- beat56.volume=foreground?Math.min(.030,followMix59):followMix59*Math.max(0,1-trackBlend57*2);
+ musicLevel89(rapRecord57,foreground?0:followMix59*Math.max(0,2*trackBlend57-1));
+ musicLevel89(beat56,foreground?Math.min(.030,followMix59):followMix59*Math.max(0,1-trackBlend57*2));
  if(currentV48?.el&&currentV48.el.volume<target.voice)currentV48.el.volume=target.voice;
- if(foreground&&!mcClip20.paused)mcClip20.volume=0;
+ if(foreground&&!mcClip20.paused)musicLevel89(mcClip20,0);
  if(amp&&audio&&audio.state==='running')amp.gain.setTargetAtTime(0,audio.currentTime,.010);
 }
 
@@ -4601,7 +4640,7 @@ window.addEventListener('keydown',e=>{if(e.key==='Escape'&&frozen60){e.preventDe
 window.addEventListener('pagehide',()=>save60(true));
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){save60(true);keys.clear();bgTracks60=music;if(bgTracks60){beat56.pause();rapRecord57.pause();}}
- else if(bgTracks60){bgTracks60=false;beat56.play().catch(()=>{});rapRecord57.play().catch(()=>{});}
+ else if(bgTracks60){bgTracks60=false;musicPlay89(beat56);musicPlay89(rapRecord57);}
 });
 R.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();lost60=true;keys.clear();save60(true);renderNotice60.hidden=false;});
 R.domElement.addEventListener('webglcontextrestored',()=>{lost60=false;renderNotice60.hidden=true;R.shadowMap.needsUpdate=true;});
@@ -5248,13 +5287,13 @@ function scratchRub71(t,play=true){
  }
  const can=elapsed>=0&&music&&game16&&!orbit&&!firstWC42()&&menu16.hidden&&d<7.6;
  const speech=voicePriority59(t),target=can?rubMix71(d,speech)*Math.min(1,Number(mMusic62.value)/.73):0;
- rubGain71+=(target-rubGain71)*.14;rubLoop71.volume=rubGain71;
+ rubGain71+=(target-rubGain71)*.14;musicLevel89(rubLoop71,rubGain71);
  const newCycle=cycle!==rubCycle71;rubCycle71=cycle;
  if(!play)return;
- if(can&&rubLoop71.paused&&t-lastRubRetry71>1800){lastRubRetry71=t;rubLoop71.play().catch(()=>{});}
+ if(can&&rubLoop71.paused&&t-lastRubRetry71>1800){lastRubRetry71=t;musicPlay89(rubLoop71);}
  else if(!can&&rubGain71<.006&&!rubLoop71.paused)rubLoop71.pause();
- if(newCycle&&can&&!speech&&target>.065){rubScratch71.currentTime=0;rubScratch71.volume=Math.min(.48,target*1.25);rubScratch71.play().catch(()=>{});}
- if(speech||!can)rubScratch71.volume=target*.32;
+ if(newCycle&&can&&!speech&&target>.065){rubScratch71.currentTime=0;musicLevel89(rubScratch71,Math.min(.48,target*1.25));musicPlay89(rubScratch71);}
+ if(speech||!can)musicLevel89(rubScratch71,target*.32);
 }
 addEventListener('visibilitychange',()=>{if(document.hidden){rubLoop71.pause();rubScratch71.pause();}});
 const noteRub71=document.createElement('div');noteRub71.textContent='DJ Rubenz u lavičky: Ketsa – Bap Boom (výřez a scratch z téže nahrávky, CC BY 4.0).';credits56.append(noteRub71);
@@ -6262,7 +6301,7 @@ function opiaTick78(t){
  opia78.arms[1].rotation.set(-1.32-.17*f,-.10,.14);
  const d=dist55(opia78.r);
  if(game16&&!orbit&&music&&d<3.1&&t-opiaCue78>11600&&!voicePriority59(t)){
-  opiaCue78=t;opiaScratch78.currentTime=0;opiaScratch78.volume=.20*(1-d/3.5);opiaScratch78.play().catch(()=>{});
+  opiaCue78=t;opiaScratch78.currentTime=0;musicLevel89(opiaScratch78,.20*(1-d/3.5));musicPlay89(opiaScratch78);
  }
 }
 
@@ -6446,11 +6485,11 @@ let radioRetry80=0;
 function streetRadio80(t){
  const d=dist55(stationSpeaker80),heard=game16&&music&&!orbit&&menu16.hidden&&d<22;
  if(!heard){if(!streetRap80.paused)streetRap80.pause();return;}
- if(streetRap80.paused&&t>radioRetry80){radioRetry80=t+1600;streetRap80.play().catch(()=>{});}
+ if(streetRap80.paused&&t>radioRetry80){radioRetry80=t+1600;musicPlay89(streetRap80);}
  const gain=.64/(1+(d/6.4)**2),talk=voicePriority59(t);
- streetRap80.volume=T.MathUtils.clamp(gain*(talk?.12:1)*(mMusic62.value/.73),0,.74);
+ musicLevel89(streetRap80,T.MathUtils.clamp(gain*(talk?.12:1)*(mMusic62.value/.73),0,.74));
  speakerDot80.scale.set(.016*(1+.33*Math.sin(t*.010)),.016,.009);
- if(d<15&&!talk){beat56.volume*=.33;rapRecord57.volume*=.33;}
+ if(d<15&&!talk){musicLevel89(beat56,musicLevelRead89(beat56)*.33);musicLevel89(rapRecord57,musicLevelRead89(rapRecord57)*.33);}
 }
 const forecrowd80=[];
 const foreRoutes80=[
@@ -6670,7 +6709,7 @@ function tickGag82(t,play=true){
  return true;
 }
 
-window.fbbTest={mobileAction84:()=>({at:lastUse84,result:useResult84}),probeQuality82:(ms,t)=>adaptive72(ms,t),qualityTier82:()=>tier72,sick82,spill82,tickGag82,gagGrew82:()=>spillParts82.filter(o=>o.visible).length,jumpState81:()=>({queued:jumpRequest81,at:jumpAt21,lift:jumpLift21}),plazaTalk80,streetRadio80,streetRap80,stationSpeaker80,rapFans77,localLights80,lampPoints80,headCar80,vehicleBeams80,tickLights80,stationAnnounce80,guardPatrol80,castGuard77,forecrowd80,setNight80:()=>{dayMode17='night';updates17(1800);atmosphere21(1800);tickLights80();},breda79,andre79,pairPoint79,pairRoom79,pairPose79,tickPlayerStyle79,brosVoice79,choose,walk,canWalk,solids77:solids,timoMeet78,timoProtected78,priorityCandidate78,priorityTalk78,sayLocal21,collidesMap77,lowGround77,rider77,world77,club77,cast77,acer77,nelly85,hearts85,nellyTurn85,ondra77,pawr77,tagMark77,petkaGag77,chatCast77,tickCast77,camera,keys,scene,startPour,tickPour,canPour,crowd,crowdTick,lifeTick,dogs,skaters,cast12,setMusic,mechanic,waitingSkaters,neighborhoodTick,pavementCrew,crewTick,rasta,rastaTick,thanksR,cloudsR,pick16,cam16,streetTick16,syncAvatar16,policeTalk16,driving16,playerChoices,patrol16,updates17,pedestrians17,roadTraffic17,marker17,standing18,sleepers18,packedTables18,busyTick18,tickWC19,wcBikes19,pairA19,pairB19,peeing19,stream19,sub20,tagSet20,namesTick20,mcClip20,pressE21,runAction21,showActions21,near21,interaction21,movement21,atmosphere21,uniforms21,gagsTick22,party22,watchers22,cough22,moreSmoke22,nervousTick23,walker23,taf24,tafTick24,sayTaf24,tafAudio24,pl25,plTick25,plSay25,plClip25,tafInk26,scalpInk26,scisApproach26,turn27,beerTick27,intoxWalk27,openRasta28,startRasta28,updateRasta28,rPuffs28,fx28,rAudio28,trams29,tramTick29,petrov29,city29,trains30,trainTick30,bridge30,railway30,longHair31,longBeard31,scPhoto31,mc12,mcTick31,mike,dan33,danTick33,danVoice33,danMug33,groupDan33,celka34,celkaTick34,celkaSpeak34,celkaTat34,celkaBeer34,celkaAudio34,martens35,martensTick35,audio35,trio36,trioTick36,cimiSmoke36,optik37,optikTick37,inkClient37,inkArt37,voice37,zedTick38,zed38,zedAudio38,scalp38,chest38,slides38,sleeveTat38,nino39,ninoTick39,ninoAudio39,shins39,faceInk39,neckInk39,backInk39,shirtArt39,special40,specialStart40,roses41,roseTick41,roseSpeak41,roseHeads41,tour41,walkRose41,dispatch41,dispatchTick41,trainVoice41,whistle41,firstWC42,canUrinal42,wcTick42,hands42,fill42,gagTick43,fightTick43,kidsTick43,kids43,blot43,droplets43,ring43,pairFight43,leadKidAudio43,visuals44,barrels44,cracks44,grass44,concrete44,fullSound45,breakTick45,break45,cheer45,critters45,crittersTick45,soundLevels45,drive46,gait46,moveV46,contact46,contactShadows46,lighting46,Czech46,wallSpeak47,wallAudio47,combatBlood47,fightFX47:()=>({lastFX47,activeFight47}),stains47,impactBlood47,voiceAsk48,voicesQ48,voiceTick48,voiceCurrent48:()=>currentV48,greetH48,hantec48Text,stools48,seatsAligned48,lean16,startDog48,dogTick48,dogPee48,stallTick49,startStall49,canStall49,locker49,spotMess49,splashes49,stallState49:()=>session49,deck50,cypherTick50,startCypher50,cypherState50:()=>cypher50,franta51,bell51,zav51,guit51,playZav51,cameoTick51,startRoad51,roadTick51,blood51,cyclist51,driver51,roadState51:()=>road51,mayor51,bohus51,extrasTick51,extraSpeak51,rampSpeak51,prCast52,prMess52,prTick52,startPraha52,prState52:()=>prSeq52,fpHold53,fpLeft53,fpRight53,tpLeft53,tpRight53,holdTick53,left53,candidate53,punchState53:()=>({punchAt53,punchSource53}),seatFix57,rapRecord57,tickMix57,cameraHold59,targets59,voicePriority59,betterMix59,peek60,return60,snapshot60,restore60,save60,recover60,peekState60:()=>!!frozen60,setParty61,nearParty61,partyBodies61,partyAction61,partyTick61,noiseTargets62,interactAt62,pickVoice62,voiceTick62,checkSpacing62,inkHome37,zed38,startShare73,shareTick73,shareInput73,shareLock73,shareState73:()=>share73,smokePair73,mobile72,profile72,setQuality72,touchState72,input72:()=>({walk:walkId72,look:null,x:axisX72,y:axisY72}),resetE72:()=>{eLast21=-9999;},rubSpeak71,rubActive71,rubStartTime71:()=>rubStart71,scratchRub71,rubMix71,rubLoop71,rubScratch71,dj70,djMotion70,vinyl70,djSeat70,roadLocation70:[roadX51,roadZ51],headlamp70,dogBarTick70,dogBarRunState70:()=>dogBarRun70,wcHugTick70,wcHugState70:()=>wcHugRun70,wcHug70,wcStumble70,sabotSpeak69,tonyApproach68,tonyAudio56,redEyes67,jointClouds67,drunkTick67,drunkClips67,drunkRunState67:()=>drunkRun67,wcVoice67,dist55,crossWC67,scoped55,bile58,esto66,chosenMenu66,pairSpeak65,stallGreet65,stoolHost65,door65,route65,insideYS,startCrew63,crewEncounter63,crewDown63,crewState63:()=>crewScene63,wcDoor58,wcLife58,drunk58,urineSeg58,bile58,floorAt,canStall49,tony56,tonySpeak56,skate56,skLine56,tickBeat56,beat56,setWx56:(k)=>wxMode17=k,coverAt55,tickCover55,useThird55,nearest55,eligible55,prepare55,finish55,once55,scoped55,luba54,ivan54,talkRamp54,hostsTick54,wcState42:()=>wcDoing42,applyCast40,selected40,getAvatar40:()=>player16,inkState37:()=>({inkCount37,said37,work37}),rastaActive28:()=>!!rScene28,firstBar32,barTick32,aimBeer32,newBeer32,clickBeer32,bartenders32,barText32,barNames32,fpPint32,barState32:()=>({autoBeer32,barVoice32}),beerState27:()=>({dose27,drink27,fall27}),startJump21:(t)=>jumpAt21=t,brawlState21:()=>brawl21,wetState:()=>({weatherRain17,isNight17,wet17,crowdRamp17}),readPlayer:()=>({playerIndex,game16,third16:useThird55(),kind16}),pint:()=>({poured,flow:flow.visible,fill:beer.scale.y})};
+window.fbbTest={mobileMix86:()=>({bus:musicBus89?.gain.value??null,voice:voicePriority59(),tracks:[beat56,rapRecord57,mcClip20,streetRap80,rubLoop71,rubScratch71,opiaScratch78].map(el=>({routed:!!musicNodes89.get(el),fallback:fallbackTracks89.has(el),muted:el.muted,source:el.getAttribute('src'),level:musicLevelRead89(el)}))}),musicDuck89,musicLevel89,betterMix59,mobileAction84:()=>({at:lastUse84,result:useResult84}),probeQuality82:(ms,t)=>adaptive72(ms,t),qualityTier82:()=>tier72,sick82,spill82,tickGag82,gagGrew82:()=>spillParts82.filter(o=>o.visible).length,jumpState81:()=>({queued:jumpRequest81,at:jumpAt21,lift:jumpLift21}),plazaTalk80,streetRadio80,streetRap80,stationSpeaker80,rapFans77,localLights80,lampPoints80,headCar80,vehicleBeams80,tickLights80,stationAnnounce80,guardPatrol80,castGuard77,forecrowd80,setNight80:()=>{dayMode17='night';updates17(1800);atmosphere21(1800);tickLights80();},breda79,andre79,pairPoint79,pairRoom79,pairPose79,tickPlayerStyle79,brosVoice79,choose,walk,canWalk,solids77:solids,timoMeet78,timoProtected78,priorityCandidate78,priorityTalk78,sayLocal21,collidesMap77,lowGround77,rider77,world77,club77,cast77,acer77,nelly85,hearts85,nellyTurn85,ondra77,pawr77,tagMark77,petkaGag77,chatCast77,tickCast77,camera,keys,scene,startPour,tickPour,canPour,crowd,crowdTick,lifeTick,dogs,skaters,cast12,setMusic,mechanic,waitingSkaters,neighborhoodTick,pavementCrew,crewTick,rasta,rastaTick,thanksR,cloudsR,pick16,cam16,streetTick16,syncAvatar16,policeTalk16,driving16,playerChoices,patrol16,updates17,pedestrians17,roadTraffic17,marker17,standing18,sleepers18,packedTables18,busyTick18,tickWC19,wcBikes19,pairA19,pairB19,peeing19,stream19,sub20,tagSet20,namesTick20,mcClip20,pressE21,runAction21,showActions21,near21,interaction21,movement21,atmosphere21,uniforms21,gagsTick22,party22,watchers22,cough22,moreSmoke22,nervousTick23,walker23,taf24,tafTick24,sayTaf24,tafAudio24,pl25,plTick25,plSay25,plClip25,tafInk26,scalpInk26,scisApproach26,turn27,beerTick27,intoxWalk27,openRasta28,startRasta28,updateRasta28,rPuffs28,fx28,rAudio28,trams29,tramTick29,petrov29,city29,trains30,trainTick30,bridge30,railway30,longHair31,longBeard31,scPhoto31,mc12,mcTick31,mike,dan33,danTick33,danVoice33,danMug33,groupDan33,celka34,celkaTick34,celkaSpeak34,celkaTat34,celkaBeer34,celkaAudio34,martens35,martensTick35,audio35,trio36,trioTick36,cimiSmoke36,optik37,optikTick37,inkClient37,inkArt37,voice37,zedTick38,zed38,zedAudio38,scalp38,chest38,slides38,sleeveTat38,nino39,ninoTick39,ninoAudio39,shins39,faceInk39,neckInk39,backInk39,shirtArt39,special40,specialStart40,roses41,roseTick41,roseSpeak41,roseHeads41,tour41,walkRose41,dispatch41,dispatchTick41,trainVoice41,whistle41,firstWC42,canUrinal42,wcTick42,hands42,fill42,gagTick43,fightTick43,kidsTick43,kids43,blot43,droplets43,ring43,pairFight43,leadKidAudio43,visuals44,barrels44,cracks44,grass44,concrete44,fullSound45,breakTick45,break45,cheer45,critters45,crittersTick45,soundLevels45,drive46,gait46,moveV46,contact46,contactShadows46,lighting46,Czech46,wallSpeak47,wallAudio47,combatBlood47,fightFX47:()=>({lastFX47,activeFight47}),stains47,impactBlood47,voiceAsk48,voicesQ48,voiceTick48,voiceCurrent48:()=>currentV48,greetH48,hantec48Text,stools48,seatsAligned48,lean16,startDog48,dogTick48,dogPee48,stallTick49,startStall49,canStall49,locker49,spotMess49,splashes49,stallState49:()=>session49,deck50,cypherTick50,startCypher50,cypherState50:()=>cypher50,franta51,bell51,zav51,guit51,playZav51,cameoTick51,startRoad51,roadTick51,blood51,cyclist51,driver51,roadState51:()=>road51,mayor51,bohus51,extrasTick51,extraSpeak51,rampSpeak51,prCast52,prMess52,prTick52,startPraha52,prState52:()=>prSeq52,fpHold53,fpLeft53,fpRight53,tpLeft53,tpRight53,holdTick53,left53,candidate53,punchState53:()=>({punchAt53,punchSource53}),seatFix57,rapRecord57,tickMix57,cameraHold59,targets59,voicePriority59,betterMix59,peek60,return60,snapshot60,restore60,save60,recover60,peekState60:()=>!!frozen60,setParty61,nearParty61,partyBodies61,partyAction61,partyTick61,noiseTargets62,interactAt62,pickVoice62,voiceTick62,checkSpacing62,inkHome37,zed38,startShare73,shareTick73,shareInput73,shareLock73,shareState73:()=>share73,smokePair73,mobile72,profile72,setQuality72,touchState72,input72:()=>({walk:walkId72,look:null,x:axisX72,y:axisY72}),resetE72:()=>{eLast21=-9999;},rubSpeak71,rubActive71,rubStartTime71:()=>rubStart71,scratchRub71,rubMix71,rubLoop71,rubScratch71,dj70,djMotion70,vinyl70,djSeat70,roadLocation70:[roadX51,roadZ51],headlamp70,dogBarTick70,dogBarRunState70:()=>dogBarRun70,wcHugTick70,wcHugState70:()=>wcHugRun70,wcHug70,wcStumble70,sabotSpeak69,tonyApproach68,tonyAudio56,redEyes67,jointClouds67,drunkTick67,drunkClips67,drunkRunState67:()=>drunkRun67,wcVoice67,dist55,crossWC67,scoped55,bile58,esto66,chosenMenu66,pairSpeak65,stallGreet65,stoolHost65,door65,route65,insideYS,startCrew63,crewEncounter63,crewDown63,crewState63:()=>crewScene63,wcDoor58,wcLife58,drunk58,urineSeg58,bile58,floorAt,canStall49,tony56,tonySpeak56,skate56,skLine56,tickBeat56,beat56,setWx56:(k)=>wxMode17=k,coverAt55,tickCover55,useThird55,nearest55,eligible55,prepare55,finish55,once55,scoped55,luba54,ivan54,talkRamp54,hostsTick54,wcState42:()=>wcDoing42,applyCast40,selected40,getAvatar40:()=>player16,inkState37:()=>({inkCount37,said37,work37}),rastaActive28:()=>!!rScene28,firstBar32,barTick32,aimBeer32,newBeer32,clickBeer32,bartenders32,barText32,barNames32,fpPint32,barState32:()=>({autoBeer32,barVoice32}),beerState27:()=>({dose27,drink27,fall27}),startJump21:(t)=>jumpAt21=t,brawlState21:()=>brawl21,wetState:()=>({weatherRain17,isNight17,wet17,crowdRamp17}),readPlayer:()=>({playerIndex,game16,third16:useThird55(),kind16}),pint:()=>({poured,flow:flow.visible,fill:beer.scale.y})};
 R.setAnimationLoop(t=>{if(!menu16.hidden){if(!streetRap80.paused)streetRap80.pause();prev=t;if(!menuWasOpen77){menuWasOpen77=true;touchState72();}return;}menuWasOpen77=false;if(!frame60(t)){prev=t;return;}touchState72();shareInput73(t);const dt=Math.max(.001,Math.min(.045,(t-prev)/1000));if(!orbit&&menu16.hidden&&!brawl21&&!crewDown63(t)&&!intoxWalk27(t)&&!shareLock73(t)&&!locker49(t))drive46(dt,t);else if(gait46.speed||moveV46.lengthSq())resetDrive46();prev=t;prepare55();priorityTalk78(t);tickPour(t);crowdTick(t);lifeTick(t);neighborhoodTick(t);crewTick(t);scoped55(selectGroup55(rasta),()=>rastaTick(t));streetTick16(t);updates17(t);busyTick18(t);tickWC19(t);namesTick20(t);movement21(t,true);cameraHold59(t);prepare55();syncAvatar16(t);movement21(t,false);camera.rotation.z=0;scoped55(selectGroup55(bartenders32),()=>barTick32(t));beerTick27(t);gameplayTick21(t);updateRasta28(t);scoped55(cough22.r,()=>gagsTick22(t));nervousTick23(t);scoped55(taf24.r,()=>tafTick24(t));scoped55(pl25.r,()=>plTick25(t));scisApproach26();tramTick29(t);world77.tick(t);trainTick30(t);mcTick31(t);scoped55(dan33.r,()=>danTick33(t));scoped55(celka34.r,()=>celkaTick34(t));scoped55(martens35.r,()=>martensTick35(t));scoped55(selectGroup55(trio36.map(x=>x.actor??x.a??x)),()=>trioTick36(t));scoped55(optik37.r,()=>optikTick37(t));scoped55(zed38.r,()=>zedTick38(t));scoped55(nino39.r,()=>ninoTick39(t));scoped55(roses41.r,()=>roseTick41(t));scoped55(dispatch41.r,()=>dispatchTick41(t));wcTick42(t);drunkTick67(t);wcLife58(t);if(!drunkRun67){pairSpeak65(t);stallGreet65(t);}gagTick43(t);fightTick43(t);scoped55(selectGroup55([...kids43,chaperone43]),()=>kidsTick43(t));applyCast40();atmosphere21(t);world77.sky(t);visuals44(t);fullSound45(t);scoped55(selectGroup55(cheer45),()=>breakTick45(t));crittersTick45(t);club77.tick(t,dt);timoMeet78(t);motionPose46(t,dt);crewEncounter63(t);contactShadows46();lighting46(t);combatBlood47(t);roadTick51(t);djMotion70(t);scratchRub71(t);opiaTick78(t);wcHugTick70(t);if(!dogBarTick70(t))dogTick48(t);tonyApproach68(t);tickCast77(t,true);rider77.tick(t);voiceTick62(t);greetH48(t);stallTick49(t);scoped55(selectGroup55(deck50.map(x=>x.actor)),()=>cypherTick50(t));extrasTick51(t);cameoTick51(t);scoped55(selectGroup55(prCast52),()=>prTick52(t));holdTick53(t);hostsTick54(t);partyTick61(t);skate56(t);voiceTick48(performance.now());betterMix59(t);streetRadio80(t);stationAnnounce80(t);plazaTalk80(t);tickGag82(t);tickLights80();shareTick73(t);punchFeedback73(t);const prevCover59=under55;cameraHold59(t);if(prevCover59!==under55)syncAvatar16(t);tickBrothers79(t);tickPlayerStyle79(t);finish55();if(t-lastPaint84>=30){lastPaint84=t;R.render(scene,game16&&useThird55()&&mode!=='overview'?cam16:camera)}});
 window.activateChooser76((name)=>{const index=playerChoices.findIndex(p=>p[0]===name);return index>=0&&pick16(index);},()=>{document.getElementById('prePick76').hidden=false;cards16.hidden=true;});
 }catch(e){document.body.dataset.ready='false';window.failChooser76?.();const err=document.getElementById('err');err.style.display='block';err.textContent='3D se nepodařilo spustit: '+e.message;console.error(e)}
