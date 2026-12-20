@@ -136,7 +136,7 @@ panel.addEventListener('touchend',e=>{if(!touch85||!isPhone())return;const o=tou
 (()=>{const q=new URLSearchParams(location.search).get('rezim'),n=navigator;
 const phone=q==='mobil'||(q!=='pc'&&(/Android|iPhone|iPad|iPod/i.test(n.userAgent)||(n.platform==='MacIntel'&&n.maxTouchPoints>1)||matchMedia('(pointer:coarse) and (hover:none)').matches));
 if(phone)document.documentElement.classList.add('mobileStart83');
-const game=phone?'hra-v77-mobil.js?v=77.8m3':'hra-v77-dev.js?v=77.8';
+const game=phone?'hra-v77-mobil.js?v=77.8m3-nelly':'hra-v77-dev.js?v=77.8-nelly';
 const wide=()=>window.innerWidth>window.innerHeight;
 window.mobileGate84={wide,tryLandscape(){try{const p=screen.orientation?.lock?.('landscape');p?.catch?.(()=>{});}catch{}}};
 let boot=false;
