@@ -1,0 +1,7 @@
+FBB NA DRAZE - PRIVATE GRAPHICS / GAMEPLAY AUDIT V99
+Baseline: Git commit 181bc0c (public V94); original public release untouched.
+Sources: Poly Haven CC0 materials asphalt_02, cobblestone_floor_02, brick_wall_003, concrete_wall_004, wood_planks_grey, concrete_floor_worn_001, park_dirt, gravelly_sand. HDRIs german_town_street and cobblestone_street_night. https://polyhaven.com/license
+Original models generated locally in Blender 4.5: three historic facades instanced in Three.js, editable .blend and optimized GLB for reuse. Design reference: https://www.gotobrno.cz/misto/katedrala-sv-petra-a-pavla/ ; https://www.gotobrno.cz/misto/stara-radnice/ ; https://www.ika.archi/cs/projekt/letmo ; https://archmap.cz/cs/objekt/11339 ; user-provided Chicago 30 reference photos. Approximate, compressed game-scale landmarks, not surveyed replicas. No source photographs embedded.
+
+
+V101 terraces: https://www.archmap.cz/cs/objekt/12601 ; https://www.gotobrno.cz/misto/denisovy-sady/ . Game-scale layout and original geometry.
