@@ -1,0 +1,35 @@
+name: Game QA
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [toolkit/game-ci, main]
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run validate:gltf
+        if: always()
+      - run: npx playwright install --with-deps chromium
+        if: always()
+      - run: npm test
+        if: always()
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: game-qa-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

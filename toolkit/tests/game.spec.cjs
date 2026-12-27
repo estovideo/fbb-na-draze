@@ -1,0 +1,20 @@
+﻿const { test, expect } = require('@playwright/test');
+test('game menu and game startup', async ({page},info) => {
+  const version=process.env.FBB_VERSION || 'v101';
+  if(!/^v\d+$/.test(version)) throw new Error('Invalid FBB_VERSION');
+  const errors=[], missing=[];
+  page.on('pageerror', e=>errors.push(String(e)));
+  page.on('response', r=>{if(r.status()>=400 && r.url().startsWith('http://127.0.0.1:8799/')) missing.push(r.status()+' '+r.url());});
+  page.on('requestfailed', r=>{if(r.url().startsWith('http://127.0.0.1:8799/') && !String(r.failure()?.errorText).includes('ABORTED')) missing.push(r.url()+' '+r.failure()?.errorText);});
+  await page.goto('/'+version+'/'+(info.project.name==='mobile'?'mobile.html':'?rezim=pc'), {waitUntil:'domcontentloaded'});
+  await expect(page.locator('body')).toHaveAttribute('data-ready','true',{timeout:45000});
+  const first=page.locator('#playerChoices button').first();
+  await expect(first).toBeVisible();
+  await page.screenshot({path:info.outputPath('menu.png')});
+  await first.click();
+  await expect(page.locator('#playerMenu')).toBeHidden({timeout:30000});
+  await page.waitForFunction(()=>!!window.fbbTest?.readPlayer()?.game16,{},{timeout:20000});
+  await page.screenshot({path:info.outputPath('game.png')});
+  expect(errors,'JavaScript exceptions').toEqual([]);
+  expect(missing,'Missing local resources').toEqual([]);
+});

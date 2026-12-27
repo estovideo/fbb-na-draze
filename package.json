@@ -1,0 +1,31 @@
+{
+  "name": "fbb-ci",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "playwright test",
+    "lint": "eslint v101/hra-v94.js v101/hra-v94-mobile.js",
+    "validate:gltf": "node toolkit/validate-gltf.cjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/estovideo/fbb-na-draze.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/estovideo/fbb-na-draze/issues"
+  },
+  "homepage": "https://github.com/estovideo/fbb-na-draze#readme",
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@gltf-transform/cli": "^4.5.1",
+    "@playwright/test": "^1.66.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "gltf-validator": "^2.0.0-dev.3.10"
+  },
+  "private": true
+}
