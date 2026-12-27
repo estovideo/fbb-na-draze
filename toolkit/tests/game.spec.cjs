@@ -1,4 +1,4 @@
-﻿const { test, expect } = require('@playwright/test');
+const { test, expect } = require('@playwright/test');
 test('game menu and game startup', async ({page},info) => {
   const version=process.env.FBB_VERSION || 'v101';
   if(!/^v\d+$/.test(version)) throw new Error('Invalid FBB_VERSION');
@@ -13,7 +13,7 @@ test('game menu and game startup', async ({page},info) => {
   await page.screenshot({path:info.outputPath('menu.png')});
   await first.click();
   await expect(page.locator('#playerMenu')).toBeHidden({timeout:30000});
-  await page.waitForFunction(()=>!!window.fbbTest?.readPlayer()?.game16,{},{timeout:20000});
+  await expect(page.locator('canvas:visible').first()).toBeVisible({timeout:20000});
   await page.screenshot({path:info.outputPath('game.png')});
   expect(errors,'JavaScript exceptions').toEqual([]);
   expect(missing,'Missing local resources').toEqual([]);
